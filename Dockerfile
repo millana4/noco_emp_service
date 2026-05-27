@@ -1,11 +1,19 @@
-FROM python:3.12
+FROM python:3.12-slim
 
+# Не буферизовать stdout/stderr, не плодить .pyc
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
 
-WORKDIR /app
+WORKDIR /noco_emp_service
 
-COPY requirements.txt /app
-
+# Зависимости отдельным слоем — для кэша при пересборках
+COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Код приложения
+COPY app/ ./app/
 
-CMD ["python", "main.py"]
+# Папка для логов (на случай если volume не примонтирован)
+RUN mkdir -p /noco_emp_service/logs
+
+CMD ["python", "-m", "app.main"]

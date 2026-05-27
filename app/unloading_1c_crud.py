@@ -2,8 +2,8 @@ import logging
 
 from typing import Dict, List
 
-from app.nocodb_dao import NocoDBClient
-from config import Config
+from .nocodb_dao import NocoDBClient
+from .config import Config
 
 
 logger = logging.getLogger(__name__)

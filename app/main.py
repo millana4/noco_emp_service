@@ -1,8 +1,8 @@
 import asyncio
 import logging
-import custom_logging
-from sync_pivot_1c import start_sync_scheduler
-from sync_1c_buffer import run_daily_buffer_sync
+from . import custom_logging
+from .sync_pivot_1c import start_sync_scheduler
+from .sync_1c_buffer import run_daily_buffer_sync
 
 
 async def main():

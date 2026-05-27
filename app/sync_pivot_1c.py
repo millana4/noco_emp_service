@@ -5,9 +5,9 @@ from collections import defaultdict
 from datetime import datetime, time, timedelta
 from typing import List, Dict, Iterable, Callable, Awaitable
 
-from app.pivot_crud import create_pivot, update_pivot, archive_pivot, read_pivot
-from unloading_1c_crud import read_1c
-from utils import normalize_phones_string, values_to_set, phones_to_set, surname_to_str, detect_company_segment
+from .pivot_crud import create_pivot, update_pivot, archive_pivot, read_pivot
+from .unloading_1c_crud import read_1c
+from .utils import normalize_phones_string, values_to_set, phones_to_set, surname_to_str, detect_company_segment, mask_pii
 
 logger = logging.getLogger(__name__)
 
@@ -61,14 +61,14 @@ def aggregate_1c_users(users_data: List[Dict]) -> Dict[str, Dict]:
         if snils:
             users_by_snils[snils].append(row)
         else:
-            logger.warning(f"Строка {i} не содержит SNILS: {row.get('FIO', 'нет ФИО')}")
+            logger.warning(f"Строка {i} не содержит SNILS: {mask_pii(row.get('FIO', 'нет ФИО'))}")
 
     logger.info(f"Сгруппировано по СНИЛС: {len(users_by_snils)} уникальных пользователей")
 
     aggregated_users = {}
 
     for snils, rows in users_by_snils.items():
-        logger.debug(f"Агрегация пользователя {snils}")
+        logger.debug(f"Агрегация пользователя {mask_pii(snils)}")
         user = {
             "SNILS": snils,
             "FIO": None,
@@ -137,7 +137,7 @@ def aggregate_1c_users(users_data: List[Dict]) -> Dict[str, Dict]:
         user['Date_employment'] = user['Date_employment'].isoformat() if user['Date_employment'] else None
 
         aggregated_users[snils] = user
-        logger.debug(f"Успешно агрегирован пользователь: {user['FIO']}")
+        logger.debug(f"Успешно агрегирован пользователь: {mask_pii(user['FIO'])}")
 
     logger.info(f"Агрегация завершена, создано {len(aggregated_users)} пользователей")
     return aggregated_users
@@ -202,7 +202,7 @@ async def sync_pivot():
 
         # Обработка пользователей из 1С
         for snils, user in users_from_1c.items():
-            logger.debug(f"Обработка пользователя: СНИЛС={snils}, ФИО={user.get('FIO')}")
+            logger.debug(f"Обработка пользователя: СНИЛС={mask_pii(snils)}, ФИО={mask_pii(user.get('FIO'))}")
 
             new_data = {
                 'SNILS': user.get('SNILS'),
@@ -236,18 +236,18 @@ async def sync_pivot():
 
                 # Проверка изменений
                 if pivot_data_changed(existing_data, new_data) or date_was_added_now:
-                    logger.info(f"Обновление данных пользователя: {user.get('FIO')} (СНИЛС: {snils})")
+                    logger.debug(f"Обновление данных пользователя: {mask_pii(user.get('FIO'))} (СНИЛС: {mask_pii(snils)})")
                     new_data['Is_archived'] = False
                     success = await update_pivot(existing_data['Id'], new_data)
                     if success:
                         updated_count += 1
-                        logger.info(f"Обновлён: {user.get('FIO')}")
+                        logger.debug(f"Обновлён: {mask_pii(user.get('FIO'))}")
                     else:
-                        logger.info(f"Без изменений: {user.get('FIO')}")
+                        logger.debug(f"Без изменений: {mask_pii(user.get('FIO'))}")
                         unchanged_count += 1
 
             else:
-                logger.info(f"Новый пользователь: {user.get('FIO')} (СНИЛС: {snils})")
+                logger.debug(f"Новый пользователь: {mask_pii(user.get('FIO'))} (СНИЛС: {mask_pii(snils)})")
                 success = await create_pivot(new_data)
                 if success:
                     created_count += 1
@@ -267,9 +267,9 @@ async def sync_pivot():
                     success = await archive_pivot(user_data['Id'], user_data)
                     if success:
                         archived_count += 1
-                        logger.info(f"Архивирован: {fio} (СНИЛС: {snils})")
+                        logger.debug(f"Архивирован: {mask_pii(fio)} (СНИЛС: {mask_pii(snils)})")
             except Exception as e:
-                logger.error(f"Ошибка архивации пользователя {snils}: {e}", exc_info=True)
+                logger.error(f"Ошибка архивации пользователя {mask_pii(snils)}: {e}", exc_info=True)
                 error_count += 1
 
         logger.info("Синхронизация сводной таблицы завершена")
@@ -279,7 +279,7 @@ async def sync_pivot():
         logger.info("Синхронизация 1С завершена")
 
     except Exception as e:
-        logger.error(f"Ошибка синхронизации 1С: {e}")
+        logger.error(f"Ошибка синхронизации 1С: {e}", exc_info=True)
 
 
 # _________________________________________________

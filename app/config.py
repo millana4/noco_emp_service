@@ -10,3 +10,5 @@ class Config:
     BUFFER_1C_TABLE_ID = os.getenv("BUFFER_1C_TABLE_ID")
     DATA_1C_TABLE_ID = os.getenv("DATA_1C_TABLE_ID")
     PIVOT_TABLE_ID = os.getenv("PIVOT_TABLE_ID")
+
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")

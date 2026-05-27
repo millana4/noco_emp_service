@@ -4,8 +4,9 @@ import pprint
 from datetime import datetime, time, timedelta, timezone, date
 from typing import Dict, List, Optional, Tuple
 
-from nocodb_dao import NocoDBClient
-from config import Config
+from .nocodb_dao import NocoDBClient
+from .config import Config
+from .utils import mask_pii
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +100,7 @@ async def sync_buffer_to_1c():
                         total_processed += 1
 
                     except Exception as e:
-                        logger.error(f"Ошибка {buffer_record.get('SNILS')}: {e}")
+                        logger.error(f"Ошибка {mask_pii(buffer_record.get('SNILS'))}: {e}", exc_info=True)
 
             await asyncio.sleep(10)
             await _cleanup_old_records(client)
@@ -165,7 +166,7 @@ async def _process_buffer_record(
             data=record_data
         )
 
-        logger.info(f"Обновление / создание записи для {snils}")
+        logger.debug(f"Обновление / создание записи для {mask_pii(snils)}")
 
         # обновляем локально
         existing.update(record_data)
@@ -176,7 +177,7 @@ async def _process_buffer_record(
             data=record_data
         )
 
-        logger.info(f"Создание записи для {snils}")
+        logger.debug(f"Создание записи для {mask_pii(snils)}")
 
         existed_records.append(created)
         if isinstance(created, list):

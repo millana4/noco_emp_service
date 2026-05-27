@@ -200,3 +200,16 @@ def detect_company_segment(companies: set) -> str:
         return "МАВИС"
 
     return "ОБА"
+
+
+def mask_pii(value, visible: int = 3) -> str:
+    """
+    Маскирует данные: оставляет первые `visible` символов,
+    остальное заменяет звёздочками. Безопасна для None и нестроковых типов.
+    """
+    if value is None:
+        return "***"
+    s = str(value)
+    if len(s) <= visible:
+        return "*" * len(s) if s else "***"
+    return s[:visible] + "*" * (len(s) - visible)

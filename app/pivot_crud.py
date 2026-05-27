@@ -2,8 +2,9 @@ import logging
 
 from typing import Dict, List
 
-from app.nocodb_dao import NocoDBClient
-from config import Config
+from .nocodb_dao import NocoDBClient
+from .config import Config
+from .utils import mask_pii
 
 
 logger = logging.getLogger(__name__)
@@ -19,10 +20,10 @@ async def create_pivot(user_data: Dict) -> bool:
             result = await client.create_record(table_id=Config.PIVOT_TABLE_ID, data=user_data)
 
             if result:
-                logger.info(f"Пользователь создан в сводной таблице: {user_data.get('FIO')}")
+                logger.debug(f"Пользователь создан в сводной таблице: {mask_pii(user_data.get('FIO'))}")
                 return True
             else:
-                logger.error(f"Ошибка создания пользователя в сводной таблице: {user_data.get('FIO')}")
+                logger.error(f"Ошибка создания пользователя в сводной таблице: {mask_pii(user_data.get('FIO'))}")
                 return False
 
     except Exception as e:
@@ -57,7 +58,7 @@ async def update_pivot(record_id: str, user_data: Dict) -> bool:
                 data=user_data
             )
 
-            logger.info(f"Пользователь обновлен в сводной таблице: {user_data.get('FIO')}")
+            logger.debug(f"Пользователь обновлен в сводной таблице: {mask_pii(user_data.get('FIO'))}")
             return True
 
     except Exception as e:
@@ -99,7 +100,7 @@ async def archive_pivot(record_id: str, user_data: Dict) -> bool:
                 data=archived_data
             )
 
-            logger.info(f"Пользователь архивирован в сводной таблице (СНИЛС: {user_data.get('Name')})")
+            logger.debug(f"Пользователь архивирован в сводной таблице (СНИЛС: {mask_pii(user_data.get('Name'))})")
             return True
 
     except Exception as e:
